@@ -1,0 +1,6 @@
+{
+  "servers": [
+    { "name": "本地测试服", "ip": "127.0.0.1", "port": 4203, "registration": true }
+  ],
+  "defaultProfile": "cef"
+}

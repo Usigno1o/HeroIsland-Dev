@@ -1,0 +1,26 @@
+const fs=require('fs'),assert=require('assert/strict')
+const b=fs.readFileSync('beforeProgress/WndMgr_New.dll')
+assert.equal(require('crypto').createHash('sha256').update(b).digest('hex'),'1970a01adb772f037498a2cb125b1ec94f13468fcb9664294872c8c4f466e322')
+function code(file){
+ const o=fs.readFileSync(file+'.obj'),start=o.readUInt32LE(40)
+ assert.equal(o.readUInt16LE(52),0)
+ return o.subarray(start,start+o.readUInt32LE(36))
+}
+const section=b.readUInt32LE(60)+248,slot=0xc8720,bar=code('Bar'),layout=code('Layout')
+const entry=0x561c6,end=entry+9,hud=0x72e53
+assert.equal(b.readUInt32LE(section+8),0xc7701)
+assert.equal(b.toString('hex',entry,end),'558bec83ec20894dfc')
+assert.equal(b.toString('hex',entry,end),bar.toString('hex',0,9))
+assert.equal(bar.at(-5),233)
+assert.equal(hud+b.readInt32LE(hud-4),0xc84a4)
+const old=code('../code/Wide/notebook-hud')
+assert(b.subarray(0xc84a4,0xc84a4+old.length).equals(old))
+const next=slot+bar.length,limit=next+layout.length
+assert(limit<=0xc9000&&!b.subarray(slot,limit).some(Boolean))
+bar.writeInt32LE(end-next,bar.length-4)
+bar.copy(b,slot);layout.copy(b,next)
+b.fill(0x90,entry,end);b[entry]=0xe9;b.writeInt32LE(slot-entry-5,entry+1)
+b.writeInt32LE(next-hud,hud-4)
+b.writeUInt32LE(limit-4096,section+8)
+fs.writeFileSync('WndMgr_New.dll',b)
+console.log('Shared bar and Esc layout',bar.length,layout.length)

@@ -1,0 +1,22 @@
+'use strict'
+const assert=require('node:assert/strict')
+const {generate}=require('./bots.cjs')
+const {compile}=require('./manager.cjs')
+const cfg=require('./config.json')
+const make=(count,overrides={})=>generate({...cfg,count,overrides})
+for(const n of [1,5,6,7,20,21,100,101,200,201]){
+ const bots=make(n)
+ assert.equal(bots.length,n)
+ assert(bots.every((b,i)=>b.slot===i+1))
+}
+const example=make(200)
+assert.equal(example.filter(b=>b.camp===0).length,100)
+const custom=make(7,{7:{personality:'merchant',initial:{level:19}}})
+assert.equal(custom[6].initial.level,19)
+assert.equal(custom[5].initial.level,cfg.initial.level)
+assert.match(compile(custom)[6].ini,/personality=merchant/)
+assert.throws(()=>make(7,{9:{camp:1}}))
+assert.throws(()=>make(7,{3:{slot:4}}))
+assert.throws(()=>make(7,{3:{personality:'invalid'}}))
+assert.throws(()=>make(0))
+console.log('PASS population boundaries and overrides')

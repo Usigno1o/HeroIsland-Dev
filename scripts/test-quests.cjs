@@ -1,0 +1,20 @@
+'use strict'
+const fs=require('node:fs'),path=require('node:path')
+const {execFileSync}=require('node:child_process')
+const root=path.resolve(__dirname,'../server/JavaScript')
+const tmp=path.resolve(__dirname,'../dist/tests')
+fs.mkdirSync(tmp,{recursive:true})
+const folder=fs.mkdtempSync(path.join(tmp,'check-'))
+const js=path.join(folder,'JavaScript')
+for(const file of ['runtime.js','sdk.js','transport.js','kills.js','server/daily.js','daily/adapter.lua','daily/definitions.js','daily/registry.js','daily/build.cjs','daily/registry-test.cjs']){
+  fs.mkdirSync(path.dirname(path.join(js,file)),{recursive:true})
+  fs.copyFileSync(path.join(root,file),path.join(js,file))
+}
+const r=require(path.join(js,'daily/registry')).registry()
+require(path.join(js,'daily/definitions'))({quest:r})
+fs.mkdirSync(path.join(js,'daily/out'))
+fs.mkdirSync(path.join(js,'run'))
+fs.writeFileSync(path.join(js,'daily/out/quests.json'),JSON.stringify(r.list))
+fs.copyFileSync(path.join(root,'daily/check.lua'),path.join(tmp,'check.lua'))
+execFileSync(process.execPath,[path.join(js,'daily/registry-test.cjs')],{cwd:folder,stdio:'inherit'})
+console.log('PASS quest registration and period checks (Lua fixture generated only)')

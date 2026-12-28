@@ -1,0 +1,12 @@
+{
+  "name": "island-dev",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node server/PlayerBot/manager.test.cjs && node server/PlayerBot/config.test.cjs && node server/PlayerBot/AI/test.cjs && node server/JavaScript/test.cjs && node scripts/test-quests.cjs",
+    "build:bots": "node scripts/build-bots.cjs"
+  }
+}

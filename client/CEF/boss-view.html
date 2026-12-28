@@ -1,0 +1,109 @@
+<style>
+#bossView{position:absolute;left:0;top:618px;width:454px;height:618px;z-index:8;border:2px solid #dec28a;border-radius:12px;color:#f9edd0;background:radial-gradient(ellipse at 50% 37%,#245478 0,#132d49 46%,#0b192e 90%);text-align:center;overflow:hidden}
+#bossView[hidden]{display:none}
+#bossView button{color:#f2d593;border:1px solid #ae966c;background:#162b43;font-size:14px}
+#bossView button:hover{background:#294765}
+#bossView .topline{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid #b3d4ff29;font-size:17px;letter-spacing:2px}
+#bossView h2{font: bold 29px SimSun,serif;letter-spacing:3px;margin:0 0 10px}
+#bossView .crest{position:static;opacity:1;height:140px;width:220px;display:block;margin:12px auto 0;filter:drop-shadow(0 4px 12px #58dfff55)}
+#bossView .place{color:#b0cfdf;font-size:14px}
+#bossView .stats{margin:18px 25px 10px;padding:20px;border:1px solid #7599bb66;border-radius:14px;background:#081a30b5;text-align:left}
+#bossView .row{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#c3d8e3}
+#bossView #bossState{color:#ffdc99;font-weight:bold}
+#bossView #bossState[data-live=true]{color:#72efd2}
+#bossView #bossHp{font-size:21px;font-weight:600;margin:14px 0 11px;font-variant-numeric:tabular-nums}
+#bossView .track{height:13px;border-radius:10px;overflow:hidden;background:#263d54}
+#bossView #bossFill{height:100%;background:linear-gradient(90deg,#bc4b55,#ff9074);transition:width .3s}
+#bossView .note{color:#9fbdd0;font-size:14px;line-height:1.9}
+#bossView #spawnTest{position:absolute;left:98px;top:504px;width:254px;height:42px;border-radius:9px;background:linear-gradient(#ffe6ac,#dfaf5a);color:#172c40;font-weight:bold;cursor:pointer}
+#bossView #spawnTest:hover{filter:brightness(1.12)}
+#bossView #spawnTest:disabled{opacity:.55;cursor:default}
+#spawnResult{position:absolute;top:556px;left:6px;right:6px;font-size:13px;line-height:20px;color:#c6e2ee}
+</style>
+<aside id="bossView" aria-label="世界首领">
+ <div class="topline"><strong>世界首领</strong><button id="bossBack">×</button></div>
+ <svg class="crest" width="220" height="170" viewBox="0 0 220 170" fill="none" aria-hidden="true">
+  <g stroke="#ebc882"><circle cx="110" cy="85" r="68" opacity=".55"/><circle cx="110" cy="85" r="75" stroke-dasharray="1 5"/><path d="M4 85H45M175 85H216M110 4V24M110 146V166"/></g>
+  <path fill="#87dbe5" d="M110 25L121 56 110 78 99 56Z"/>
+  <path fill="#11283f" stroke="#f5ce87" stroke-width="3" d="M110 140L78 116 72 90 48 48 86 70 110 91 134 70 172 48 148 90 142 116Z"/>
+  <path fill="#efcb86" d="M110 140L103 103 75 85 90 70 110 90 130 70 145 85 117 103Z"/>
+  <path stroke="#85f3ed" stroke-width="4" d="M82 101L98 109M138 101L122 109"/>
+ </svg>
+ <h2>幻影领主美兰达</h2>
+ <div id="bossPlace" class="place">镜月地下城一层　·　出生格 121，260</div>
+ <div class="stats">
+  <div class="row"><span id="bossState">正在查询</span><span id="bossPct"></span></div>
+  <div id="bossHp" aria-live="polite">—</div>
+  <div class="track"><div id="bossFill" style="width:0"></div></div>
+ </div>
+ <div class="note" id="bossTime"></div>
+ <button id="spawnTest" disabled>召唤森林泥浆怪</button>
+ <div id="spawnResult" role="status">仅 test · 麦穗平原 · 每 30 秒可召唤 1 只</div>
+</aside>
+<script>
+(()=>{
+ let epoch=0,unsubscribe,busy=false
+ const summon=$('spawnTest'),status=$('spawnResult')
+ summon.onclick=async e=>{
+  if(!e.isTrusted||summon.disabled)return
+  const n=epoch
+  busy=true
+  summon.disabled=true
+  status.textContent='等待服务器确认…'
+  try{
+   const r=await Game.server.spawnTestMonster()
+   status.textContent='已召唤 '+r.monsterId+' · 实例 '+r.instanceId+' · 坐标 '+r.tileX+'，'+r.tileY
+  }catch(err){
+   status.textContent=({DENIED:'仅测试角色 test 可用',MAP:'请前往麦穗平原',DEAD:'请先复活',BLOCKED:'附近没有空位，请换个位置',COOLDOWN:'每 30 秒只能召唤一次，请稍后再试',BUSY:'正在查询，请稍后再试'})[err.message]||'未确认结果，请先检查附近是否已生成'
+  }finally{
+   if(n===epoch){busy=false;summon.disabled=false}
+  }
+ }
+ window.closeBoss=()=>{++epoch;unsubscribe?.();unsubscribe=null;busy=false}
+ function paint(s,source){
+  $('bossPlace').textContent='镜月地下城一层　·　'+(Number.isInteger(s?.tileX)?'当前格 '+s.tileX+'，'+s.tileY:'出生格 121，260')
+  const known=Number.isInteger(s?.hp)&&s.maxHp>0
+  const pct=known?s.hp*100/s.maxHp:0
+  $('bossState').dataset.live=String(s?.status==='alive')
+  $('bossState').textContent=({alive:'● 存活中',absent:'未检测到活跃实例',defeated:'已击败'})[s?.status]||'暂时无法读取'
+  if(s?.label)$('bossState').textContent+=' · '+s.label
+  $('bossPct').textContent=known?Number(pct.toFixed(2))+'%':''
+  $('bossHp').textContent=known?s.hp.toLocaleString('en-US')+' / '+s.maxHp.toLocaleString('en-US'):'—'
+  $('bossFill').style.width=pct+'%'
+  $('bossTime').textContent=s?(source==='push'?'服务器推送　':'服务器快照　')+new Date(s.sampledAt*1000).toLocaleTimeString('zh-CN',{hour12:false}):'等待服务器数据'
+ }
+ window.openBoss=()=>{
+  paint(null)
+  summon.disabled=true
+  $('bossState').textContent='正在查询'
+  unsubscribe=Game.server.subscribeBoss(850022,(s,source)=>{
+   if(!busy)summon.disabled=false
+   paint(s,source)
+  })
+ }
+})()
+</script>
+
+<style>
+#back,#bossView #bossBack{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:8px;padding:0;background:#102345;color:#ffe9ac;border:1px solid #dfc187;font:24px/34px Arial}
+#back:hover,#bossView #bossBack:hover{background:#36627c}
+#launcher,#quick{position:absolute;top:1236px;color:#ffe3a2;border:2px solid #e4bf77;box-shadow:inset 0 0 0 2px #132238;background:linear-gradient(#346781,#102440);text-align:center}
+#launcher{left:0;width:22px;height:22px;border:0;border-radius:50%;box-shadow:none;background:#28211c;color:#ffdc34;font:bold 12px/22px SimSun}
+#quick{left:36px;width:156px;height:84px;font:15px/40px "Microsoft Yahei"}
+#quick div+div{border-top:1px solid #cfb57d77;line-height:39px}
+#quick div:hover,#launcher:hover{background:#416e86;color:white}
+</style>
+<div id="launcher">选</div>
+<div id="quick"><div>天空城传送</div><div>世界 BOSS</div></div>
+
+<style>
+#monsterToast{position:absolute;left:192px;top:1236px;width:262px;height:84px;box-sizing:border-box;border:2px solid #dec28a;background:linear-gradient(115deg,#102340,#184859);text-align:center;color:#ffe4a9;font:bold 15px/26px "Microsoft Yahei";padding:12px 0;pointer-events:none}
+#monsterToast span{display:block;color:#dbf7ef;font:14px/26px "Microsoft Yahei"}
+</style>
+<div id="monsterToast">森林泥浆怪 · 召唤后 5 秒<span id="sampleHp"></span></div>
+<script>
+Game.server.onMonsterSample(s=>{
+ $('sampleHp').textContent='#'+s.instanceId+'　'+(s.maxHp?'生命 '+s.hp+' / '+s.maxHp:'未检测到有效血量')
+ requestAnimationFrame(()=>requestAnimationFrame(()=>CefSharp.PostMessage('toast')))
+})
+</script>

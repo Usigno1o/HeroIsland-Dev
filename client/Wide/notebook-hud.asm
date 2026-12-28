@@ -1,0 +1,105 @@
+; Original CreateAllWnd iterator passes ID in ECX and manager in [ebp-8].
+; Move the complete window tree once, after all child controls are ready.
+.386
+.model flat
+option casemap:none
+.code
+createPanel:
+ push ecx
+ mov ecx,[ebp-8]
+ mov eax,[ecx]
+ call dword ptr [eax]
+ test eax,eax
+ jz finish
+ mov edx,[ebp-4]
+ cmp [eax+38h],edx
+ jne finish
+ ; Keep portrait, dynamic tooltips and temporary menus in their own positions.
+ cmp edx,89
+ jne checkPK
+ mov dword ptr [eax+24h],182
+ mov dword ptr [eax+28h],0
+ mov dword ptr [eax+2ch],378
+ mov dword ptr [eax+30h],108
+ jmp finish
+checkPK:
+ cmp edx,67
+ jne otherPanel
+ mov edx,150
+ sub edx,[eax+24h]
+ mov ecx,79
+ sub ecx,[eax+28h]
+ push ecx
+ jmp shift
+otherPanel:
+ cmp edx,55
+ je finish
+ cmp edx,77
+ je finish
+ cmp edx,54
+ je finish
+ cmp edx,53
+ je finish
+ mov ecx,[eax+2ch]
+ sub ecx,[eax+24h]
+ jle finish
+ mov ecx,[eax+30h]
+ sub ecx,[eax+28h]
+ jle finish
+ cmp edx,52
+ je bottomLeft
+ cmp edx,401
+ je bottomLeft
+ cmp edx,56
+ je bottomCenter
+ cmp edx,58
+ je bottomCenter
+ cmp edx,72
+ je topRight
+ cmp edx,61
+ je topCenter
+ ; Window or panel centre, doubled to avoid rounding.
+ mov ecx,[eax+24h]
+ add ecx,[eax+2ch]
+ mov edx,140
+ cmp ecx,400
+ jg rightTest
+ xor edx,edx
+rightTest:
+ cmp ecx,1600
+ jl vertical
+ mov edx,280
+vertical:
+ mov ecx,[eax+28h]
+ add ecx,[eax+30h]
+ cmp ecx,320
+ jl topEdge
+ cmp ecx,1080
+ jg bottomEdge
+ push 50
+ jmp shift
+topCenter:
+ mov edx,140
+ jmp topEdge
+topRight:
+ mov edx,280
+topEdge:
+ push 0
+ jmp shift
+bottomLeft:
+ xor edx,edx
+ jmp bottomEdge
+bottomCenter:
+ mov edx,140
+bottomEdge:
+ push 100
+shift:
+ push edx
+ mov ecx,eax
+ mov edx,[eax]
+ call dword ptr [edx+30h]
+finish:
+ ret
+end
+
+

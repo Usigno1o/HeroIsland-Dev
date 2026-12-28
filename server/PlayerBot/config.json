@@ -1,0 +1,49 @@
+{
+  "count": 200,
+  "defaults": {
+    "behavior": "auto",
+    "huntRadius": 24,
+    "enabled": true,
+    "buddy": true,
+    "levelCap": 17,
+    "gear": "magic"
+  },
+  "initial": {
+    "level": 16,
+    "map": 25,
+    "x": 182,
+    "y": 342,
+    "heroes": [
+      13,
+      1
+    ],
+    "ranks": [
+      4,
+      4,
+      3,
+      2,
+      3,
+      3,
+      4,
+      2
+    ],
+    "equipment": "magic1",
+    "red": 8,
+    "blue": 9
+  },
+  "groups": [
+    {
+      "from": 7,
+      "camp": 1
+    },
+    {
+      "from": 21,
+      "camp": 1
+    },
+    {
+      "from": 101,
+      "camp": 0
+    }
+  ],
+  "overrides": {}
+}

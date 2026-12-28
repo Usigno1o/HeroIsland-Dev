@@ -1,0 +1,2 @@
+# Preserve original encodings and line endings for legacy Lua and native source.
+* -text

@@ -1,0 +1,178 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>天空城 · 传送服务</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#24566a,#102239 58%,#071324);font:16px "Microsoft Yahei",sans-serif;color:#1b3646;padding:14px}main{width:min(100%,740px);background:#faf6ec;border:2px solid #dfc187;border-radius:22px;overflow:hidden;box-shadow:0 20px 60px #040f2280}header{position:relative;background:linear-gradient(115deg,#102345,#235b78 65%,#79c7d2);padding:25px 28px;color:#fff4d3;isolation:isolate}svg{position:absolute;right:0;bottom:0;height:100%;z-index:-1}small{letter-spacing:3px;font-size:12px;color:#ffdb91}h1{font: bold 34px SimSun,serif;letter-spacing:3px;margin:10px 0}header div{color:#c4e1ee;font-size:14px}section{padding:18px 22px 0}input,button{font:inherit;color:inherit}input{background:#fffef9;border:1px solid #d8cdb6;border-radius:11px;padding:12px 15px;width:100%}nav{display:flex;gap:6px;overflow:auto;margin:12px 0}button{background:none;border:0;cursor:pointer;border-radius:9px;padding:9px 14px;white-space:nowrap}button:hover{background:#eee5cd}button:focus-visible,input:focus{outline:2px solid #008a98}nav [aria-pressed=true]{background:#175366;color:white}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-content:start;gap:9px;overflow:auto;height:clamp(185px,41vh,420px);padding:3px 6px 10px 2px;scrollbar-color:#caba9a transparent}article{border:1px solid #e0d6be;border-radius:12px;background:#fffdf7;display:flex;align-items:center;min-width:0}article.active{border-color:#258c91;background:#e7f5f1;box-shadow:inset 0 0 0 1px #258c91}article button:first-child{flex:1;text-align:left;white-space:normal;padding:13px}article button:last-child{font-size:23px;color:#a66b1a;padding:9px}b{font-size:17px}em{font:13px/1.6 "Microsoft Yahei",sans-serif;display:block;margin-top:5px;color:#526879}footer{padding:18px 22px;background:#142f46;color:white;display:flex;align-items:center;justify-content:space-between;gap:10px}footer em{color:#b8d2e0}#go{background:linear-gradient(#ffdf92,#e8b455);font-weight:bold;color:#3c2a16;padding:12px 19px}#go:hover{filter:brightness(1.1)}#go:disabled{opacity:.5}p{grid-column:1/-1;text-align:center} @media(max-width:520px){header{padding:17px}h1{font-size:26px}svg{right:-55px;opacity:.65}section{padding:12px 10px 0}footer{padding:14px}nav button{padding:8px 10px}#go{padding:11px}footer em{font-size:12px}}
+</style>
+<main><header>
+<svg viewBox="0 0 340 150" aria-hidden="true"><defs><g id="spire"><path fill="#ffecc4" d="M0 0H24V65H0Z"/><path fill="#b3cfd2" d="M14 0H24V65H14Z"/><path fill="#235277" d="M-4 1L12 -40 28 1Z"/><path fill="#4384a0" d="M-4 1L12 -40 14 1Z"/><path fill="#f5be63" d="M11 -37V-53L30 -49 13 -45V-37Z"/><path stroke="#224960" stroke-width="4" d="M7 10v10m0 10v10"/></g></defs>
+<circle cx="221" cy="79" r="65" fill="#fff0be"/><circle cx="221" cy="79" r="72" stroke="#ffeabb" fill="none" opacity=".55"/><path fill="#cff5ed" opacity=".6" d="M20 109Q50 62 92 84Q120 47 153 103H278Q303 64 340 83V150H0Z"/>
+<path fill="#387086" d="M65 121L120 78 163 116 195 94 250 112 306 69 340 93V150H55Z"/><use href="#spire" transform="translate(143 84) scale(.68)"/><use href="#spire" transform="translate(185 63)"/><use href="#spire" transform="translate(239 79) scale(.76)"/><path fill="#fff1ca" d="M157 91H249V125H157Z"/><path fill="#265579" d="M151 93L167 74H237L254 93Z"/><path fill="#23465d" d="M192 127V108Q203 90 214 108V127Z"/><use href="#spire" transform="translate(167 94) scale(.55)"/><use href="#spire" transform="translate(223 94) scale(.55)"/><path fill="#153c53" d="M70 150L133 119H262L340 142V150Z"/><path fill="#b5e5e7" d="M0 150Q55 117 89 130Q128 98 165 144L185 150M219 150Q250 109 276 129Q320 88 340 117V150Z"/><path fill="none" stroke="white" stroke-width="2" d="M79 43l7 4 7-6m13-9 5 3 6-5m173 19 6 3 5-6"/></svg>
+<small id="player" style="display:block;max-width:285px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0;font-size:13px">联邦 · 测试服</small><h1>天空城</h1><div id="location" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:310px">传送服务　✦　免费</div></header>
+<section><input id="q" type="search" placeholder="搜索地点或 NPC，例如「武器商」" aria-label="搜索地点或 NPC"><nav id="tabs"></nav><div id="list"></div></section>
+<footer><div aria-live="polite"><b id="dest"></b><em id="info"></em></div><button id="go">开始传送 →</button></footer></main>
+<script src="game.js"></script><script>
+const data=[], $=id=>document.getElementById(id), groups={'全部':null,'商贸':[3,4,5,6,8,9,14,15],'城务':[0,1,2,13,16],'冒险':[7,10,11,12],'★ 收藏':[]}
+let picked=1, tab='全部',fav=new Set()
+try{fav=new Set(JSON.parse(localStorage.getItem('islandFav')||'[]'))}catch{}
+function btn(label,action){let b=document.createElement('button');b.textContent=label;b.onclick=action;return b}
+function render(){
+ let s=$('q').value.trim(), pool=tab==='★ 收藏'?[...fav]:groups[tab],ids=data.map((d,i)=>i).filter(i=>(!pool||pool.includes(i))&&[data[i].name,...data[i].npc].some(t=>t.includes(s)))
+ if(!ids.includes(picked))picked=ids[0]
+ $('tabs').replaceChildren(...Object.keys(groups).map(t=>{let b=btn(t,()=>{tab=t;$('list').scrollTop=0;render()});b.setAttribute('aria-pressed',String(tab===t));return b}))
+ $('list').replaceChildren(...ids.map(i=>{let d=data[i],r=document.createElement('article'),b=btn('',()=>{picked=i;render()}),star=btn(fav.has(i)?'★':'☆',()=>{if(fav.has(i))fav.delete(i);else fav.add(i);try{localStorage.setItem('islandFav',JSON.stringify([...fav]))}catch{}render()})
+ star.setAttribute('aria-label',(fav.has(i)?'取消收藏':'收藏')+d.name);r.className=i===picked?'active':''
+ let title=document.createElement('b'),sub=document.createElement('em');title.textContent=d.name;sub.textContent=d.npc.join(' · ')||'天空城　'+d.x+' , '+d.y;b.append(title,sub);r.append(b,star);return r}))
+ const d=data[picked];$('go').disabled=busy||!allowed||!d;$('dest').textContent=d?d.name:'未选择地点';$('info').textContent=d?'天空城　X '+d.x+'　Y '+d.y:'请选择其他分类'
+ if(!d){let p=document.createElement('p');p.textContent=s?'没有匹配的地点或 NPC': '点亮星标，把常去的地点放在这里';$('list').append(p)}
+}
+
+let generation=0,busy=false,allowed=false,playerTimer
+window.stopPlayer=()=>{clearTimeout(playerTimer);++generation}
+async function showPlayer(current){
+ let p
+ try{p=await Game.getPlayerInfo()}catch{}
+ if(current!==generation)return
+ const map=p?.mapId
+ allowed=[2,40,41].includes(map)||(map>=62&&map<=69)
+ $('go').disabled=busy||!allowed||!data[picked]
+ const label=$('player')
+ label.textContent=p?p.name+' · '+p.level+'级　生命 '+p.hp+'/'+p.maxHp:'联邦 · 测试服'
+ $('location').textContent=p?p.mapName+'　X '+p.x+'　Y '+p.y+(allowed?'　·　免费传送':'　·　仅限天空城区域'):'传送服务　✦　免费'
+ playerTimer=setTimeout(()=>showPlayer(current),500)
+}
+window.prepareTravel=async()=>{
+ allowed=false;clearTimeout(playerTimer);const current=++generation;showPlayer(current)
+ busy=true
+ $('go').disabled=true
+ try{
+  const [list,size]=await Promise.all([Game.getDestinations(),Game.getViewport()])
+  if(current!==generation)return
+  if(!data.length)picked=1
+  data.splice(0,data.length,...list)
+  document.documentElement.dataset.viewport=size.width+'x'+size.height
+  busy=false;render()
+ }catch{if(current===generation)$('info').textContent='读取失败，请打开原卷轴'}
+}
+$('go').onclick=async e=>{
+ const d=data[picked],current=generation
+ if(!e.isTrusted||busy||!allowed||!d||$('go').disabled)return
+ busy=true;$('go').disabled=true
+ $('info').textContent='请求中，请保持原地不动'
+ try{
+  await Game.teleport(d.id)
+  if(current===generation)$('info').textContent='请求已发出，请留意游戏提示'
+ }catch{
+  if(current===generation)$('info').textContent='未收到确认，请打开原卷轴查看'
+ }
+}
+$('q').oninput=()=>{$('list').scrollTop=0;render()};render()
+</script><style>
+#bossView{position:absolute;left:0;top:618px;width:454px;height:618px;z-index:8;border:2px solid #dec28a;border-radius:12px;color:#f9edd0;background:radial-gradient(ellipse at 50% 37%,#245478 0,#132d49 46%,#0b192e 90%);text-align:center;overflow:hidden}
+#bossView[hidden]{display:none}
+#bossView button{color:#f2d593;border:1px solid #ae966c;background:#162b43;font-size:14px}
+#bossView button:hover{background:#294765}
+#bossView .topline{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid #b3d4ff29;font-size:17px;letter-spacing:2px}
+#bossView h2{font: bold 29px SimSun,serif;letter-spacing:3px;margin:0 0 10px}
+#bossView .crest{position:static;opacity:1;height:140px;width:220px;display:block;margin:12px auto 0;filter:drop-shadow(0 4px 12px #58dfff55)}
+#bossView .place{color:#b0cfdf;font-size:14px}
+#bossView .stats{margin:18px 25px 10px;padding:20px;border:1px solid #7599bb66;border-radius:14px;background:#081a30b5;text-align:left}
+#bossView .row{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#c3d8e3}
+#bossView #bossState{color:#ffdc99;font-weight:bold}
+#bossView #bossState[data-live=true]{color:#72efd2}
+#bossView #bossHp{font-size:21px;font-weight:600;margin:14px 0 11px;font-variant-numeric:tabular-nums}
+#bossView .track{height:13px;border-radius:10px;overflow:hidden;background:#263d54}
+#bossView #bossFill{height:100%;background:linear-gradient(90deg,#bc4b55,#ff9074);transition:width .3s}
+#bossView .note{color:#9fbdd0;font-size:14px;line-height:1.9}
+#bossView #spawnTest{position:absolute;left:98px;top:504px;width:254px;height:42px;border-radius:9px;background:linear-gradient(#ffe6ac,#dfaf5a);color:#172c40;font-weight:bold;cursor:pointer}
+#bossView #spawnTest:hover{filter:brightness(1.12)}
+#bossView #spawnTest:disabled{opacity:.55;cursor:default}
+#spawnResult{position:absolute;top:556px;left:6px;right:6px;font-size:13px;line-height:20px;color:#c6e2ee}
+</style>
+<aside id="bossView" aria-label="世界首领">
+ <div class="topline"><strong>世界首领</strong><button id="bossBack">×</button></div>
+ <svg class="crest" width="220" height="170" viewBox="0 0 220 170" fill="none" aria-hidden="true">
+  <g stroke="#ebc882"><circle cx="110" cy="85" r="68" opacity=".55"/><circle cx="110" cy="85" r="75" stroke-dasharray="1 5"/><path d="M4 85H45M175 85H216M110 4V24M110 146V166"/></g>
+  <path fill="#87dbe5" d="M110 25L121 56 110 78 99 56Z"/>
+  <path fill="#11283f" stroke="#f5ce87" stroke-width="3" d="M110 140L78 116 72 90 48 48 86 70 110 91 134 70 172 48 148 90 142 116Z"/>
+  <path fill="#efcb86" d="M110 140L103 103 75 85 90 70 110 90 130 70 145 85 117 103Z"/>
+  <path stroke="#85f3ed" stroke-width="4" d="M82 101L98 109M138 101L122 109"/>
+ </svg>
+ <h2>幻影领主美兰达</h2>
+ <div id="bossPlace" class="place">镜月地下城一层　·　出生格 121，260</div>
+ <div class="stats">
+  <div class="row"><span id="bossState">正在查询</span><span id="bossPct"></span></div>
+  <div id="bossHp" aria-live="polite">—</div>
+  <div class="track"><div id="bossFill" style="width:0"></div></div>
+ </div>
+ <div class="note" id="bossTime"></div>
+ <button id="spawnTest" disabled>召唤森林泥浆怪</button>
+ <div id="spawnResult" role="status">仅 test · 麦穗平原 · 每 30 秒可召唤 1 只</div>
+</aside>
+<script>
+(()=>{
+ let epoch=0,unsubscribe,busy=false
+ const summon=$('spawnTest'),status=$('spawnResult')
+ summon.onclick=async e=>{
+  if(!e.isTrusted||summon.disabled)return
+  const n=epoch
+  busy=true
+  summon.disabled=true
+  status.textContent='等待服务器确认…'
+  try{
+   const r=await Game.server.spawnTestMonster()
+   status.textContent='已召唤 '+r.monsterId+' · 实例 '+r.instanceId+' · 坐标 '+r.tileX+'，'+r.tileY
+  }catch(err){
+   status.textContent=({DENIED:'仅测试角色 test 可用',MAP:'请前往麦穗平原',DEAD:'请先复活',BLOCKED:'附近没有空位，请换个位置',COOLDOWN:'每 30 秒只能召唤一次，请稍后再试',BUSY:'正在查询，请稍后再试'})[err.message]||'未确认结果，请先检查附近是否已生成'
+  }finally{
+   if(n===epoch){busy=false;summon.disabled=false}
+  }
+ }
+ window.closeBoss=()=>{++epoch;unsubscribe?.();unsubscribe=null;busy=false}
+ function paint(s,source){
+  $('bossPlace').textContent='镜月地下城一层　·　'+(Number.isInteger(s?.tileX)?'当前格 '+s.tileX+'，'+s.tileY:'出生格 121，260')
+  const known=Number.isInteger(s?.hp)&&s.maxHp>0
+  const pct=known?s.hp*100/s.maxHp:0
+  $('bossState').dataset.live=String(s?.status==='alive')
+  $('bossState').textContent=({alive:'● 存活中',absent:'未检测到活跃实例',defeated:'已击败'})[s?.status]||'暂时无法读取'
+  if(s?.label)$('bossState').textContent+=' · '+s.label
+  $('bossPct').textContent=known?Number(pct.toFixed(2))+'%':''
+  $('bossHp').textContent=known?s.hp.toLocaleString('en-US')+' / '+s.maxHp.toLocaleString('en-US'):'—'
+  $('bossFill').style.width=pct+'%'
+  $('bossTime').textContent=s?(source==='push'?'服务器推送　':'服务器快照　')+new Date(s.sampledAt*1000).toLocaleTimeString('zh-CN',{hour12:false}):'等待服务器数据'
+ }
+ window.openBoss=()=>{
+  paint(null)
+  summon.disabled=true
+  $('bossState').textContent='正在查询'
+  unsubscribe=Game.server.subscribeBoss(850022,(s,source)=>{
+   if(!busy)summon.disabled=false
+   paint(s,source)
+  })
+ }
+})()
+</script>
+
+<style>
+#back,#bossView #bossBack{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:8px;padding:0;background:#102345;color:#ffe9ac;border:1px solid #dfc187;font:24px/34px Arial}
+#back:hover,#bossView #bossBack:hover{background:#36627c}
+#launcher,#quick{position:absolute;top:1236px;color:#ffe3a2;border:2px solid #e4bf77;box-shadow:inset 0 0 0 2px #132238;background:linear-gradient(#346781,#102440);text-align:center}
+#launcher{left:0;width:22px;height:22px;border:0;border-radius:50%;box-shadow:none;background:#28211c;color:#ffdc34;font:bold 12px/22px SimSun}
+#quick{left:36px;width:156px;height:84px;font:15px/40px "Microsoft Yahei"}
+#quick div+div{border-top:1px solid #cfb57d77;line-height:39px}
+#quick div:hover,#launcher:hover{background:#416e86;color:white}
+</style>
+<div id="launcher">选</div>
+<div id="quick"><div>天空城传送</div><div>世界 BOSS</div></div>
+
+<style>
+#monsterToast{position:absolute;left:192px;top:1236px;width:262px;height:84px;box-sizing:border-box;border:2px solid #dec28a;background:linear-gradient(115deg,#102340,#184859);text-align:center;color:#ffe4a9;font:bold 15px/26px "Microsoft Yahei";padding:12px 0;pointer-events:none}
+#monsterToast span{display:block;color:#dbf7ef;font:14px/26px "Microsoft Yahei"}
+</style>
+<div id="monsterToast">森林泥浆怪 · 召唤后 5 秒<span id="sampleHp"></span></div>
+<script>
+Game.server.onMonsterSample(s=>{
+ $('sampleHp').textContent='#'+s.instanceId+'　'+(s.maxHp?'生命 '+s.hp+' / '+s.maxHp:'未检测到有效血量')
+ requestAnimationFrame(()=>requestAnimationFrame(()=>CefSharp.PostMessage('toast')))
+})
+</script>
+</html>
+
