@@ -151,7 +151,7 @@ bool save(IActor* a,bool final){
  data.lConfig=0;
  int len=sizeof data;
  if(!a->OnGetDBContext((char*)&data,len)||data.lActorID!=currentBot->botId||data.lUserID!=currentBot->botUserId||
-    strncmp(data.szName,currentBot->botName,sizeof data.szName)||data.lCurMapID!=worldState().mapId||data.lGMPurview){record("life export rejected actor=%ld user=%ld map=%ld",data.lActorID,data.lUserID,data.lCurMapID);return false;}
+    strncmp(data.szName,currentBot->botName,sizeof data.szName)||(data.lCurMapID!=worldState().mapId&&!(fieldTrial::active()&&worldState().mapId==122&&data.lCurMapID==103))||data.lGMPurview){record("life export rejected actor=%ld user=%ld map=%ld",data.lActorID,data.lUserID,data.lCurMapID);return false;}
  auto part=[&](THING_PART id,void* buf,int size){
   auto p=a->GetPart(id);return p&&p->GetPartID()==id&&p->OnGetDBContext((char*)buf,size);
  };
@@ -176,7 +176,7 @@ bool save(IActor* a,bool final){
   if(auto house=a->GetPart(enThingPart_Actor_HouseStorage))house->OnMessage(enSKM_SAVE,nullptr,0);
  }
  record("growth save level=%d total=%ld",data.lExploitLevel,data.lExploitAll);
- if(fieldTrial::active()){
+ if(fieldTrial::active()||exchangeTest::active()){
   auto& origin=lifeState().original;
   data.lCurMapID=origin.lCurMapID;data.lCurMapLocX=origin.lCurMapLocX;data.lCurMapLocY=origin.lCurMapLocY;
   data.lCurHP=origin.lCurHP;data.lCurPW=origin.lCurPW;
@@ -202,7 +202,7 @@ bool save(IActor* a,bool final){
   }
  }
  record("life inventory save %d/%d/%d red=%d blue=%d",lifeState().goods[0].lGoodsNum,lifeState().goods[1].lGoodsNum,lifeState().goods[2].lGoodsNum,red,blue);
- if(final&&worldState().crossing){
+ if(final&&worldState().crossing&&worldState().crossing!=&worldState().dispatch.shuttle){
   if(worldState().crossing->from!=worldState().mapId)return false;
   data.lCurMapID=worldState().crossing->to;data.lCurMapLocX=worldState().crossing->landing.x;data.lCurMapLocY=worldState().crossing->landing.y;
  }

@@ -1,5 +1,10 @@
 namespace social {
 constexpr DWORD testId=19630;
+struct Whisper {
+ DWORD token=0,since=0,last=0;int sender=0;
+ char name[32]{},body[241]{},answer[157]{};
+};
+void incoming(const char*,int,DWORD);
 struct Inbox {
  DWORD friendship=0,party=0,guild=0;
  long clan=0;
@@ -16,7 +21,7 @@ struct Inbox {
   }
   if(root==CMD_ROOT_CHAT&&n>=sizeof(SChatMsgHeader)){
    SChatMsgHeader h{};memcpy(&h,buf,sizeof h);
-   if(h.nChannel==CHANNEL_PRIVATE)record("social private received from=%ld",h.nActorID);
+   if(h.nChannel==CHANNEL_PRIVATE)incoming(buf,n,now);
   }
   if(root==CMD_ROOT_RELATION&&n>=sizeof(SRelationMsgHeader)){
    SRelationMsgHeader h{};memcpy(&h,buf,sizeof h);
@@ -36,7 +41,7 @@ struct Inbox {
  }
 };
 struct SocialState {
- Inbox inbox;
+ Inbox inbox;Whisper whisper;
  DWORD since,last;
  int old=-1,oldBot=-1;
 };
@@ -114,4 +119,3 @@ void tick(IActor* actor){
  }
 }
 }
-

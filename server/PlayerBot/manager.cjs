@@ -22,7 +22,8 @@ function compile(rows){
    if(sleep+roam+idle+market!==100)throw Error('Invalid personality weights')
    const pref={personality:key,t0:check(t0,1,180),t1:check(t1,t0,180),sleep,roam,idle,i0:check(i0,1,3600),i1:check(i1,i0,3600),m0:check(m0,1,120),m1:check(m1,m0,120)}
    const camp=check(b.camp??1,0,1),instant=check(profiles.instant[key],0,100)
-   const values={...pref,camp,instant,gear:gear[b.gear],levelCap:check(b.levelCap,0,99),buddy:Number(b.buddy),slot:id,radius:Math.min(check(b.huntRadius,1,24),b.behavior==="auto"?check(range,1,24):24),hunt:Number(b.behavior!=='idle'),schedule:Number(b.behavior==='auto'),
+   const [chance,radius]=profiles.aid[key]
+   const values={...pref,camp,instant,aidChance:check(b.aidChance??chance,0,100),aidRadius:check(b.aidRadius??radius,0,48),gear:gear[b.gear],levelCap:check(b.levelCap,0,99),buddy:Number(b.buddy),slot:id,radius:Math.min(check(b.huntRadius,1,24),b.behavior==="auto"?check(range,1,24):24),hunt:Number(b.behavior!=='idle'),schedule:Number(b.behavior==='auto'),
      red:check(a.red,0,10),blue:check(a.blue,0,10)}
    if(id>=6){
      if(a.map!==25||a.equipment!=='magic1'||!Array.isArray(a.heroes)||a.heroes.length!==2||new Set(a.heroes).size!==2||

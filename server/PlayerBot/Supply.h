@@ -35,7 +35,7 @@ bool drink(ICreature *c,Bottle &b,DWORD now){
  auto status=static_cast<IStatusControl*>(c->GetPart(enThingPart_Crt_Status));
  int effect=b.id==102?621002:31002;
  UID self=c->GetUID(),goods=item->GetUID();
- if(!status||(!gates::field(c->GetMapID())&&!(fieldTrial::active()&&fieldTrial::self().mode&&c==fieldTrial::self().me&&c->GetMapID()==111&&b.id==102))||transit::transitState().riding||c->GetCrtPropNum(enPROP_Actor_Exploit_Level)<11||
+ if(!status||(!gates::field(c->GetMapID())&&!(fieldTrial::active()&&fieldTrial::self().mode&&c==fieldTrial::self().me&&c->GetMapID()==fieldTrial::mine))||transit::transitState().riding||c->GetCrtPropNum(enPROP_Actor_Exploit_Level)<11||
     c->GetCrtPropNum(enPROP_Actor_IsPropForbidden)>0||status->FindStatus(994,FALSE)||
     status->FindStatus(effect,FALSE)||!status->CanAddStatus(effect,self)||
     !pack->CanRemoveGoods(currentBot->botId,item,1))return false;

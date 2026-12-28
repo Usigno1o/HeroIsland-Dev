@@ -23,6 +23,12 @@ npm run build:bots
 | 注册、启动器和游戏内界面 | [注册服务](server/Registration)、[Launcher](client/Launcher)、[CEF](client/CEF) |
 | 美术资源工具 | [ResourceStudio](tools/ResourceStudio) |
 
+## PlayerBot 扩展
+
+- [野外 PvP](server/PlayerBot/MinePvP.md)、[仇恨记忆与求援](server/PlayerBot/Aid.md)、[阵营通知与跨图支援](server/PlayerBot/Radio.md)
+- [原版交易所双角色测试](server/PlayerBot/BourseTest.md)仅用于隔离测试环境，会变更角色背包、金币和邮件。
+- [私聊服务与语料库](server/PlayerBot/AI/chat/README.md)使用独立 Python 3.11 以上，已验证 3.15.3。将 python 加入 PATH 后，运行 `npm run test:chat` 离线验证中文检索和 Node.js 通信。启动 AI Server 时可用 BOT_PYTHON 指定解释器。
+
 ## Bot 配置
 
 个人设置请复制 config.json 为同目录的 config.local.json，再修改副本。生成器优先读取本地文件，二者不会合并。共享改动直接修改 config.json。初始示例对应 200 个槽位，1–5 号仍用旧角色迁移参数，6 号提供新角色模板。7、21、101 是原测试服的三批起点，每批重新轮换性格和坐标。101 起默认帝国。修改 count 可以调整生成数量。
@@ -36,5 +42,3 @@ npm run build:bots
 ```
 
 运行 `npm run build:bots` 后到 `dist/<数量>-<摘要>/server/Server1/` 查看 INI。内容改变时生成新目录，减少数量不会删除旧目录。只在备份、停服并核对目标名单后，按需部署匹配槽位的配置。生成器不改运行中的服务器、不创建账号、不写名单、不修改现有角色存档。真正调整在线人数还要在测试环境维护注册记录、上线指令和名单。initial 中的等级、坐标供角色创建使用，enabled 供管理脚本使用，单独复制 INI 不会更新这些属性。
-
-

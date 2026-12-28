@@ -1,5 +1,6 @@
 struct Instance final : Identity,
  loadout::LoadState,
+ fieldTrial::Box,
  WorldState,
  Inventory,
  ActorState,

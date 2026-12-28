@@ -19,6 +19,10 @@ void detach(){
  using Remove=void(__thiscall*)(IGlobalUserList*,IActor*);
  reinterpret_cast<Remove>(const_cast<BYTE*>(base)+0x88f4)(users,a);
  if(!available(users,currentBot->botId,currentBot->botUserId,currentBot->botName)){record("detach global failed");return;}
+ if(!worldState().crossing)worldState().dispatch={};
+ follow::risk::board.remove(currentBot->botId);
+ follow::risk::riskState().aid=follow::risk::Aid{};
+ follow::risk::riskState().history.streak={};
  fieldTrial::leave(a);
  a->UnSubscibeMessage(follow::risk::eventId,&follow::risk::riskState().listener);
  UID old=follow::movement().uid;
@@ -34,7 +38,7 @@ void detach(){
   battle().focus=battle().watched=0;battle().cursor=0;battle().sequence=0;battle().hold=battle().start=battle().lastScan=battle().lastSwing=battle().action=battle().lastEnemy=battle().lastCancel=0;
   battle().conserve=battle().trial=false;avoidance().nextSkip=avoidance().changed=avoidance().lastLife=0;memset(avoidance().blocked,0,sizeof avoidance().blocked);
  }
- social::socialState().inbox={};life::lifeState().loaded=life::lifeState().goodsPending=0;
+ social::socialState().whisper={};social::socialState().inbox={};life::lifeState().loaded=life::lifeState().goodsPending=0;
  life::lifeState().reading=life::lifeState().actorPending=life::lifeState().saveError=life::lifeState().requested=false;
  life::lifeState().phase=life::Idle;follow::movement().attempted=false;
  record(worldState().crossing?"life transfer uid=%lld globalCount=%d":"life detached uid=%lld globalCount=%d",old,users->CountActorNumber());

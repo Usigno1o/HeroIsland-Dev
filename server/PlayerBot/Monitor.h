@@ -39,10 +39,17 @@ bool start(){
 void stop(){
  if(sock!=INVALID_SOCKET){closesocket(sock);sock=INVALID_SOCKET;WSACleanup();}
 }
+void (*onChat)(DWORD,DWORD,const char*,int)=nullptr;
 void poll(){
  for(int i=0;i<4;i++){
   Ping p{};
-  int n=recv(sock,(char*)&p,sizeof p,0);
+  char bytes[256];
+  int n=recv(sock,bytes,sizeof bytes,0);
+  if(n>=int(sizeof p))memcpy(&p,bytes,sizeof p);
+  if(n>20&&n<=176&&p.magic==signature&&p.type==7&&p.pid==GetCurrentProcessId()){
+   if(onChat)onChat(p.serial,p.nonce,bytes+20,n-20);
+   continue;
+  }
   if(n==SOCKET_ERROR){if(WSAGetLastError()!=WSAEWOULDBLOCK)errors++;break;}
   if(!valid(p,n,GetCurrentProcessId(),seq,lastAck)){errors++;continue;}
   p.type=3;

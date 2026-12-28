@@ -6,6 +6,10 @@ struct WorldState {
  int homeMap() const{return empire?9:25;}
  const gates::Edge* crossing=nullptr;
  bool hunting=true;
+ struct Dispatch {
+  unsigned ticket=0;int destination=0;POINTS at{};DWORD check=0,cool=0;
+  bool reserve=false,landed=false;gates::Edge shuttle{};
+ } dispatch;
 };
 inline WorldState& worldState(){return part<WorldState>();}
 
@@ -36,7 +40,9 @@ inline Inventory& inventory(){return part<Inventory>();}
 #include "Growth.h"
 #include "Transit.h"
 #include "Market.h"
+#include "CampRadio.h"
 #include "FieldTrial.h"
+#include "BourseTest.h"
 #include "Life.h"
 struct LocalSession final : IConnectSink {
  IActor *actor=nullptr;
@@ -52,7 +58,7 @@ struct LocalSession final : IConnectSink {
  BOOL IsHaveUsed() override {return !closed;}
  BOOL KickUser(DWORD,SC_ERRORCODE_MSGFORMAT&) override {return Clean();}
  Identity* owner=nullptr;
- BOOL SendData(LPCSTR buf,int n) override {Bind bind(owner);if(!closed&&actor)market::receive(buf,n);if(!closed&&actor)social::socialState().inbox.receive(buf,n,GetTickCount());return !closed;}
+ BOOL SendData(LPCSTR buf,int n) override {Bind bind(owner);if(!closed&&actor&&exchangeTest::active())exchangeTest::receive(buf,n);if(!closed&&actor)radioAid::receive(actor,buf,n);if(!closed&&actor)market::receive(buf,n);if(!closed&&actor)social::socialState().inbox.receive(buf,n,GetTickCount());return !closed;}
  void OnMessage(DWORD m,LPCSTR,int) override {if(m==enConnSink_UserLogout)closed=true;}
  BOOL CloseConnect(CLOSE_CONN) override {return Clean();}
  BOOL GetClientInfo(char*,WORD&) override {return FALSE;}
@@ -113,7 +119,7 @@ void prepareRole(bool init=true){
 #include "Follow.h"
 #include "Identity.h"
 void spawn(){
- fieldTrial::setup();
+ fieldTrial::setup();exchangeTest::setup();
  timing::Scope perfScope(timing::Login);
  IGameWorld *world=currentBot->host->GetGameWorld(worldState().mapId);
  IThingFactory *factory=currentBot->host->GetThingFactory(worldState().mapId);
@@ -129,6 +135,10 @@ void spawn(){
  if(option("slot")!=currentBot->slotNumber||range<1||range>24||hunt<0||hunt>1){record("invalid profile");return;}
  int camp=option("camp"),instant=option("instant");
  if(camp!=life::lifeState().original.lCampID||instant<0||instant>100){record("camp/profile mismatch");return;}
+ auto& pref=follow::risk::riskState().aid;
+ pref.chance=option("aidChance");pref.radius=option("aidRadius");
+ if(pref.chance<0||pref.chance>100)pref.chance=50;
+ if(pref.radius<0||pref.radius>48)pref.radius=20;
  follow::combat::battle().instant=instant;
  follow::combat::battle().pending=false;
  follow::combat::targets().radius=range;worldState().hunting=hunt!=0;
@@ -162,6 +172,7 @@ void spawn(){
  }
  record("profile fresh=%d seed=%d items=%d/%d/%d heroes=%d,%d",fresh,bootstrap&&empty,inventory().bags[0].data.lGoodsNum,inventory().bags[1].data.lGoodsNum,inventory().bags[2].data.lGoodsNum,loadout::loadState().heroes[0],loadout::loadState().heroes[1]);
  if(!fieldTrial::place(r)){record("duel no free tile");return;}
+ if(exchangeTest::active()){r.lCurMapID=2;r.lCurMapLocX=245+currentBot->slotNumber;r.lCurMapLocY=155;}
  if(r.lCurHP<=0)r.lCurHP=1;
  buddy::petState().enabled=option("buddy")==1;
  if(buddy::petState().enabled)buddy::seed(r);
@@ -207,6 +218,7 @@ void spawn(){
    growth::init(a,option("levelCap"));
    autoGear::snapshot(a,"login");
    autoGear::init(option("gear"));
+   if(exchangeTest::active()){exchangeTest::snapshot(a);return;}
    if(buddy::petState().enabled)buddy::begin(a);
    if(fieldTrial::active()){fieldTrial::enter(a);return;}
    if(gates::field(worldState().mapId))follow::outing::init(a);
@@ -216,6 +228,7 @@ void spawn(){
    return;}
  record("grid missing");
 }
+#include "Whisper.h"
 #include "Detach.h"
 void runStep(){
  if(life::lifeState().waitingForLogin){life::begin();return;}
@@ -232,10 +245,11 @@ void runStep(){
  }
  if(follow::movement().uid&&(life::lifeState().phase==life::Active||life::lifeState().phase==life::Stopping)){
   if((actorState().session.closed&&life::lifeState().phase!=life::Stopping)||!life::tick(actorState().session.actor))return;
+  if(exchangeTest::active()){exchangeTest::tick(actorState().session.actor);return;}
   growth::tick(actorState().session.actor);
   if(buddy::petState().enabled&&!transit::transitState().riding&&!market::marketState().live)buddy::update(actorState().session.actor);
   if(worldState().hunting)follow::update();
-  if(follow::movement().uid&&!actorState().session.closed)social::tick(actorState().session.actor);
+  if(follow::movement().uid&&!actorState().session.closed){social::tick(actorState().session.actor);social::whisperTick(actorState().session.actor);}
   if(follow::movement().uid&&!actorState().session.closed&&timing::measure(timing::Files,[&]{return controls::attributes(currentBot->file_identity);})!=INVALID_FILE_ATTRIBUTES&&
      MoveFileExA(currentBot->file_identity,currentBot->archive_identity_used,MOVEFILE_REPLACE_EXISTING))
    inspectIdentity(actorState().session.actor);
@@ -257,4 +271,3 @@ void snapshot(telemetry::Row& r){
  r.level=a->GetCrtPropNum(enPROP_Actor_Exploit_Level);r.target=follow::combat::battle().focus!=0;
 }
 void step(){runStep();timing::Scope log(timing::Log);currentBot->log.flush();}
-

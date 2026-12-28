@@ -17,6 +17,9 @@
 !/.gitignore
 !/.gitattributes
 !/package.json
+!/server/PlayerBot/AI/chat/whisper.py
+!/server/PlayerBot/AI/chat/test_chat.py
+!/server/PlayerBot/AI/chat/corpus.json
 !/server/PlayerBot/config.json
 !/client/Launcher/servers.json
 **/node_modules/

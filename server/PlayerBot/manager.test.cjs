@@ -52,3 +52,12 @@ for(const b of all){
  assert(b.ini.includes('camp='+(b.camp??1)+'\r\n'))
 }
 assert.throws(()=>compile([{...last,camp:2}]))
+
+for(const b of all){
+ const [chance,radius]=require('./personalities.cjs').aid[b.personality]
+ assert(b.ini.includes('aidChance='+(b.aidChance??chance)+'\r\n'))
+ assert(b.ini.includes('aidRadius='+(b.aidRadius??radius)+'\r\n'))
+}
+assert.match(compile([{...last,aidChance:80,aidRadius:28}])[0].ini,/aidChance=80\r\naidRadius=28/)
+for(const change of [{aidChance:-1},{aidChance:101},{aidRadius:49},{aidRadius:0.5}])
+ assert.throws(()=>compile([{...last,...change}]))

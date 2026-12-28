@@ -12,3 +12,9 @@ module.exports={
 Object.defineProperty(module.exports,'instant',{value:{
  balanced:75, fighter:90, grinder:85, social:80, merchant:70, casual:65
 }})
+
+// 连续两次被同一敌方玩家击杀后的求援概率、同阵营响应半径（格）。未求援则换区。
+Object.defineProperty(module.exports,'aid',{value:{
+ balanced:[50,22], grinder:[15,14], casual:[0,12], merchant:[0,0],
+ fighter:[100,36], social:[100,32]
+}})

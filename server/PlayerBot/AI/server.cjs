@@ -32,11 +32,16 @@ function main(){
  const timing=require("./timing.cjs").monitor(pid,rows)
  const assemble=require('./chunks.cjs')(pid,rows.length,require('./timing.cjs').parts.length)
  const socket=dgram.createSocket('udp4')
- let game,pending,received=0,replies=0,invalid=0,bytesIn=0,bytesOut=0,seen=0,last=performance.now(),cpu=process.cpuUsage(),rttMs=null,lastReply=0
+ let game,gamePort,pending,received=0,replies=0,invalid=0,bytesIn=0,bytesOut=0,seen=0,last=performance.now(),cpu=process.cpuUsage(),rttMs=null,lastReply=0
+ const chat=require('./chat/worker.cjs').create(pid,rows,(b,port)=>{socket.send(b,port,host);bytesOut+=b.length})
  const history=file('metrics-'+process.pid+'.jsonl')
  socket.on('message',(b,peer)=>{
   if(peer.address!==host)return
   bytesIn+=b.length
+  if(b.length>=8&&b.readUInt32LE(0)===magic&&b.readUInt32LE(4)===6){
+   if(game&&peer.port===gamePort)chat.accept(b,peer.port)
+   return
+  }
   if(b.length>=8&&b.readUInt32LE(4)===5){
    b=assemble(b)
    if(b===null)return
@@ -52,7 +57,7 @@ function main(){
    const dt=(next.stamp-game.stamp)>>>0
    if(dt)next.oneCorePct=round(100*((next.cpuMs-game.cpuMs)>>>0)/dt)
   }
-  game=next;seen=performance.now();received++
+  gamePort=peer.port;game=next;seen=performance.now();received++
   const data=probe(game,randomInt(1,0x100000000))
   pending={port:peer.port,data,sent:seen}
   socket.send(data,peer.port,host)
@@ -65,7 +70,7 @@ function main(){
    last=now;cpu=usage
    const stop=file('stop-'+process.pid)
    const ending=fs.existsSync(stop)||scene()!==pid
-   const status={at:new Date().toISOString(),ai:{pid:process.pid,oneCorePct,rssMiB:round(process.memoryUsage.rss()/1048576)},
+   const status={chat:chat.stats,at:new Date().toISOString(),ai:{pid:process.pid,oneCorePct,rssMiB:round(process.memoryUsage.rss()/1048576)},
     link:{state:ending?'stopped':!seen?'waiting':now-seen>3500?'stale':lastReply&&now-lastReply<3500?'online':'one-way',
       received,replies,invalid,rttMs,bytesIn,bytesOut},game}
    const timingStats=timing.flush()
@@ -80,7 +85,7 @@ function main(){
    if(fs.existsSync(history)&&fs.statSync(history).size>=4194304)fs.renameSync(history,history+'.old')
    fs.appendFileSync(history,JSON.stringify(status)+'\n')
    if(ending){
-    clearInterval(timer);socket.close()
+    clearInterval(timer);chat.close();socket.close()
     if(fs.existsSync(stop))fs.unlinkSync(stop)
    }
   },1000)

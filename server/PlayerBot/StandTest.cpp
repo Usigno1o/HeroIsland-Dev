@@ -47,8 +47,8 @@ int main(){
   assert(nerve("social",2)>nerve("social",1));
   puts("PASS: PvP HP, levels, numbers, personality, pursuit, retreat and re-engagement");
  }
- assert(fieldTrial::pair(19639,19734,1,0)&&fieldTrial::pair(19734,19639,0,1));
- assert(!fieldTrial::pair(19639,19734,1,1)&&!fieldTrial::pair(19630,19734,1,0));
+ assert(fieldTrial::hostile(1,0)&&fieldTrial::hostile(0,1));
+ assert(!fieldTrial::hostile(0,0)&&!fieldTrial::hostile(1,1)&&!fieldTrial::hostile(2,1)&&!fieldTrial::hostile(-1,0));
  assert(add(roster,nullptr,1,19631,5689)); Bind firstBot(roster[0].get());
  {
   Admission gate;
@@ -117,9 +117,27 @@ int main(){
   assert(h.died(0,10,p,301000)&&h.ceiling(15,301000)==13);
   assert(!h.died(0,10,p,304000)&&h.died(0,10,p,305000)&&h.grade(15,305000)==11);
   assert(h.grade(15,1205000)==15&&!h.avoid(10,p,1205000));
+  follow::risk::Streak chain;
+  assert(chain.add(7,10,100)==1&&chain.add(8,10,200)==1&&chain.add(7,10,300)==1);
+  assert(chain.add(0,10,400)==0&&chain.add(7,10,500)==1&&chain.add(7,10,600500)==1);
+  assert(chain.add(7,10,600501)==2&&chain.add(7,11,600502)==1);
+  follow::risk::Aid pref;pref.chance=100;
+  assert(pref.ask(2,100,99)&&!pref.ask(3,200,0));pref.chance=0;assert(!pref.ask(2,100,0));
+  follow::risk::Board calls;
+  auto c=calls.publish(1,2,1,122,p,100);
+  assert(c&&!calls.publish(3,2,1,122,p,200));
+  assert(!c->allows(1,1,122,200)&&!c->allows(3,0,122,200)&&!c->allows(3,1,103,200));
+  assert(c->allows(3,1,122,200)&&!c->allows(3,1,122,25100));
+  c->level=17;
+  assert(!c->recruit(16,1,25,1200)&&!c->recruit(18,0,25,1200)&&!c->recruit(18,1,122,1200));
+  assert(c->recruit(18,1,25,150)&&!c->recruit(17,1,25,150)&&c->recruit(17,1,25,1200));
+  assert(!c->recruit(18,1,25,6100));
+  c->remote=42;assert(!c->recruit(18,1,25,150)&&c->live(25100)&&!c->live(60100));c->remote=0;
+  assert(c->join(3)&&!c->join(3)&&c->join(4)&&c->join(5)&&!c->join(6));
+  puts("PASS: consecutive killer, map/time reset, aid dedup, faction and cap");
   follow::risk::History pk;
   assert(!pk.died(-1,10,p,50)&&!pk.died(9,10,p,100)&&!pk.died(8,10,p,200));
-  assert(!pk.died(9,25,p,300)&&pk.died(9,10,p,400));
+  assert(!pk.died(9,25,p,300)&&!pk.died(9,10,p,350)&&pk.died(9,10,p,400));
   assert(pk.grade(15,400)==15&&pk.avoid(10,{160,100},400)&&!pk.avoid(10,{161,100},400));
   assert(!pk.avoid(25,p,400)&&!pk.avoid(10,p,900400));
   assert(!pk.died(8,10,p,901000));

@@ -46,6 +46,7 @@ namespace schedule {bool atShop(DWORD);}
 #include "Travel.h"
 #include "Schedule.h"
 #include "FieldCombat.h"
+#include "Reinforce.h"
 void update(){
  timing::Scope perfScope(timing::Recovery);
  auto w=currentBot->host->GetGameWorld(worldState().mapId);
@@ -54,10 +55,16 @@ void update(){
  if(!bot||static_cast<void*>(bot)!=actorState().session.actor||w->GetActorByActorID(currentBot->botId)!=actorState().session.actor){movement().uid=0;record("actor gone");return;}
  POINTS from=bot->GetLoc();
  DWORD now=GetTickCount();
- if(fieldTrial::active()){duel::tick(w,actorState().session.actor,now);return;}
+
  combat::observe(w,now);
  auto c=static_cast<ICreature*>(bot);
  if(c->GetCrtPropNum(enPROP_HP)<=0||c->IsDying()){
+  if(fieldTrial::active()){
+   auto& s=fieldTrial::self();
+   if(!s.reported){record("pvp death killer=%d",risk::riskState().listener.killer);risk::note(from,now,true);}
+   s.reported=true;s.dangerAt=s.breakAt=0;s.locks=0;s.attacker=s.opponent=0;s.decision=-1;
+   movement().waiting=false;combat::battle().focus=combat::battle().watched=0;return;
+  }
   if(transit::transitState().riding)transit::cancel();
   if(!returnState().recovery.dead&&schedule::scheduleState().mode!=schedule::Train){market::close(actorState().session.actor);schedule::train(now);}
   if(!returnState().recovery.dead)risk::note(from,now,!travel::travelState().goal&&gates::field(worldState().mapId));
@@ -96,6 +103,12 @@ void update(){
   if(!botlog::quiet)record("position %d,%d reached=%d",from.x,from.y,same(from,movement().end));
  }
  if(timing::measure(timing::Files,[&]{return controls::attributes("PlayerBot.pause");})!=INVALID_FILE_ATTRIBUTES){combat::battle().focus=0;return;}
+ if(reinforce::tick(actorState().session.actor,w,now))return;
+ if(fieldTrial::active()){
+  auto& s=fieldTrial::self();
+  if(s.reported){s.reported=false;s.rest=now;record("pvp revived at=%d,%d",from.x,from.y);}
+  duel::tick(w,actorState().session.actor,now);return;
+ }
  if(schedule::tick(actorState().session.actor,w,now))return;
  if(travel::tick(actorState().session.actor,w,now))return;
  if(returnState().recovery.walking){
@@ -110,6 +123,7 @@ void update(){
   record("return arrived tick=%lu uid=%lld at=%d,%d",now,movement().uid,from.x,from.y);
  }
  if(outing::tick(actorState().session.actor,w,now))return;
+ if(gates::field(worldState().mapId)&&duel::tick(w,actorState().session.actor,now))return;
  combat::attack(w,bot,now);
 }
 }

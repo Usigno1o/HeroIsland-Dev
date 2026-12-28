@@ -16,6 +16,8 @@ struct ExportBack;
 #include "IServerGlobal.h"
 #include "IInteractServer.h"
 #include "IPlugin.h"
+#include "IEmailPlugin.h"
+#include "DEmailDef.h"
 #include "ITimeAxis.h"
 #include "IResourceMgr.h"
 
@@ -167,6 +169,15 @@ bool knownBot(int id);
 
 using Roster=std::vector<std::unique_ptr<Instance>>;
 Roster roster;
+void deliverWhisper(DWORD id,DWORD token,const char* text,int n){
+ if(!token||n<1||n>156)return;
+ for(int i=0;i<n;i++)if(BYTE(text[i])<32)return;
+ for(auto& x:roster)if(DWORD(x->botId)==id){
+  Bind bind(x.get());auto& r=social::socialState().whisper;
+  if(r.token==token&&r.sender&&!r.answer[0]){memcpy(r.answer,text,n);r.answer[n]=0;}
+  return;
+ }
+}
 bool knownBot(int id){for(auto& bot:roster)if(bot->botId==id)return true;return false;}
 bool add(Roster& list,IServerGlobal* host,int slot,int actor,int user){
  if(slot<1||slot>999999||actor<=19630||user<=0)return false;
@@ -229,6 +240,7 @@ extern "C" BOOL CreatePlugin(IServerGlobal *s,IPlugin **out){
  *out=&plugin;admission.pending.clear();admission.nextTick();
  loginRequests.pending.clear();loginRequests.nextTick();
  timer=1; if(!s->GetTimeAxis()||!s->GetTimeAxis()->SetTimer(timer,&clockSink,250,"PlayerBot"))timer=0;
+ telemetry::onChat=deliverWhisper;
  if(timer)record("monitor loopback=%d",telemetry::start());
  record("instances=%u bytesEach=%u",unsigned(roster.size()),sizeof(Instance));
  record("ready timer=%u",timer);currentBot->log.flush();

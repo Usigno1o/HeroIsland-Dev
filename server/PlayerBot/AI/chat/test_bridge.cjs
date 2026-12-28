@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict')
+const timer=setTimeout(()=>{w.close();throw Error("timeout")},4000)
+const w=require('./worker.cjs').create(123,[[1,19631]],(b,p)=>{
+ clearTimeout(timer);w.close()
+ assert.equal(p,12000)
+ assert.equal(b.readUInt32LE(4),7)
+ assert.equal(b.readUInt32LE(16),33)
+ const text=new TextDecoder('gbk').decode(b.subarray(20))
+ assert.match(text,/麦穗平原/)
+ console.log('PASS',text)
+})
+const loop=setInterval(()=>{
+ if(!w.stats.ready)return
+ clearInterval(loop)
+ const b=Buffer.alloc(60)
+ ;[0x31494250,6,123,19631,33,0,25,15].forEach((x,i)=>b.writeUInt32LE(x,i*4))
+ b.write('social',32)
+ b.write('d4dac2f0',56,'hex')
+ w.accept(b,12000)
+},50)
